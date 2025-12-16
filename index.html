@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phone Storage Full</title>
+    <!-- Загрузка Tailwind CSS для стилизации -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Настройка шрифта Inter по умолчанию */
+        :root {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* CSS для усиленной анимации тряски */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); } 
+            20%, 40%, 60%, 80% { transform: translateX(10px); }    
+        }
+        .animate-shake {
+            /* 0.4s на итерацию * 7 повторов = 2.8 секунды общей длительности (близко к 3с) */
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; 
+            animation-iteration-count: 7; 
+        }
+
+        /* CSS для мигания иконки (для использования в SVG) */
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .animate-blink {
+            animation: blink 0.5s step-end infinite;
+        }
+
+        /* CSS для увеличенной и более масштабной анимации галочки */
+        @keyframes pop {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.5); opacity: 1; } /* Увеличено до 1.5 для масштабности */
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<!-- Очень темный фон для тела страницы (Dark Gray 950) -->
+<body class="bg-gray-950 min-h-screen flex items-center justify-center p-4 text-gray-100">
+
+    <!-- Главный контейнер для центрирования контента -->
+    <div class="flex items-center justify-center w-full max-w-sm sm:max-w-md">
+
+        <!-- Секция 1: Предупреждение о заполненной памяти (Изначально видима) -->
+        <div id="storage-screen" class="w-full bg-gray-800 rounded-2xl shadow-2xl overflow-hidden transform hover:scale-[1.02] transition duration-300">
+
+            <!-- Заголовок и предупреждение: теперь только мигающий восклицательный знак в треугольнике -->
+            <div class="bg-red-700 p-6 text-white flex justify-center items-center h-28">
+                <!-- SVG: Восклицательный знак в треугольнике -->
+                <svg class="w-24 h-24 animate-blink" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.38 3.375 2.07 3.375h14.5c1.69 0 2.936-1.875 2.07-3.375L15.918 2.89a1.868 1.868 0 00-3.236 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
+            </div>
+
+            <!-- Индикатор использования хранилища -->
+            <div class="p-6">
+                <h2 class="text-lg font-semibold text-gray-50 mb-4">Storage Usage</h2>
+
+                <!-- Общая статистика использования -->
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium text-gray-400">Used: 1004 GB</span>
+                    <span class="text-sm font-medium text-red-500">98%</span>
+                </div>
+
+                <!-- Индикатор прогресса (Progress Bar) -->
+                <div class="relative w-full h-4 bg-gray-700 rounded-full overflow-hidden mb-6">
+                    <!-- Красная полоса, показывающая ~98% заполнения -->
+                    <div id="progress-bar" class="absolute inset-0 bg-red-600 rounded-full transition-all duration-500" style="width: 98.05%;"></div>
+                </div>
+
+                <!-- Подробная разбивка по категориям -->
+                <ul class="space-y-3">
+                    <li class="flex justify-between items-center p-3 bg-gray-700 rounded-lg">
+                        <span class="flex items-center">
+                            <span class="w-3 h-3 bg-blue-500 rounded-full mr-3"></span>
+                            <span class="text-sm font-medium text-gray-200">Apps:</span>
+                        </span>
+                        <span class="text-sm font-medium text-gray-50">350 GB</span>
+                    </li>
+                    <li class="flex justify-between items-center p-3 bg-gray-700 rounded-lg">
+                        <span class="flex items-center">
+                            <span class="w-3 h-3 bg-green-500 rounded-full mr-3"></span>
+                            <span class="text-sm font-medium text-gray-200">Photos & Videos:</span>
+                        </span>
+                        <span class="text-sm font-medium text-gray-50">400 GB</span>
+                    </li>
+                    <li class="flex justify-between items-center p-3 bg-gray-700 rounded-lg">
+                        <span class="flex items-center">
+                            <span class="w-3 h-3 bg-orange-500 rounded-full mr-3"></span>
+                            <span class="text-sm font-medium text-gray-200">Other Files / System:</span>
+                        </span>
+                        <span class="text-sm font-medium text-gray-50">254 GB</span>
+                    </li>
+                </ul>
+
+                <!-- Общий объем -->
+                <div class="mt-6 text-center text-sm text-gray-400 pt-4 border-t border-gray-700">
+                    <p>Total: 1024 GB (1 TB)</p>
+                    <p id="free-space-text" class="text-red-500 font-semibold mt-1">Remaining Free: 20 GB</p>
+                </div>
+            </div>
+            
+            <!-- Секция действия -->
+            <div class="p-6 bg-gray-700 border-t border-gray-700">
+                <button onclick="simulateAction()" class="w-full py-3 px-4 bg-red-600 text-white font-semibold rounded-lg shadow-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-gray-800 transition duration-150 ease-in-out">
+                    Start Cleaning →
+                </button>
+            </div>
+        </div>
+
+        <!-- Секция 2: Экран очистки (Изначально скрыта) -->
+        <div id="cleaning-screen" class="absolute hidden w-full max-w-sm sm:max-w-md bg-gray-800 rounded-2xl shadow-2xl text-center p-12 flex flex-col items-center justify-center min-h-[400px]">
+            <h2 id="cleaning-text" class="text-4xl font-light text-gray-50 mt-10 mb-8 transition duration-500">Shake to Clean</h2>
+            
+            <!-- Контейнер для иконок (телефон или галочка) -->
+            <div id="icon-container" class="w-24 h-24 flex items-center justify-center">
+                <!-- Иконка телефона/устройства (Изначально видима) -->
+                <svg id="phone-icon" class="w-full h-full text-gray-500 transition duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                    <line x1="12" y1="18" x2="12" y2="18" stroke-width="3"></line>
+                    <path d="M10 5h4" stroke-linecap="round"/>
+                </svg>
+                <!-- Иконка галочки (Изначально скрыта) -->
+                <svg id="check-icon" class="hidden w-full h-full text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            
+            <p id="sub-text" class="text-sm text-gray-400 mt-10 transition duration-500">Wait for the cleaning prompt...</p>
+        </div>
+    </div>
+
+
+    <script>
+        const FREED_SPACE = 500; // GB
+        const TOTAL_SPACE = 1024; // GB
+        const INITIAL_USED_SPACE = 1004; // GB
+
+        function simulateAction() {
+            const storageScreen = document.getElementById('storage-screen');
+            const cleaningScreen = document.getElementById('cleaning-screen');
+            const cleaningText = document.getElementById('cleaning-text');
+            const phoneIcon = document.getElementById('phone-icon');
+            const checkIcon = document.getElementById('check-icon');
+            const subText = document.getElementById('sub-text');
+            const progressBar = document.getElementById('progress-bar');
+            const freeSpaceText = document.getElementById('free-space-text');
+
+
+            // 1. Скрываем экран хранилища и показываем экран очистки
+            storageScreen.classList.add('hidden');
+            cleaningScreen.classList.remove('hidden');
+
+            // 2. Устанавливаем начальное состояние для нового экрана
+            cleaningText.textContent = 'Shake to Clean';
+            phoneIcon.classList.remove('hidden');
+            checkIcon.classList.add('hidden');
+            subText.textContent = 'Wait for the cleaning prompt...';
+
+            // 3. Запускаем анимацию тряски и симуляцию очистки через 500 мс
+            setTimeout(() => {
+                
+                // Начинаем тряску
+                cleaningScreen.classList.add('animate-shake'); 
+                subText.textContent = 'Processing...';
+
+                // После тряски (~3.0 секунды + буфер) меняем статус на "Готово"
+                setTimeout(() => {
+                    // Останавливаем тряску
+                    cleaningScreen.classList.remove('animate-shake'); 
+                    
+                    // Расчет новых значений
+                    const newUsedSpace = INITIAL_USED_SPACE - FREED_SPACE;
+                    const newFreeSpace = TOTAL_SPACE - newUsedSpace;
+                    const newProgress = (newUsedSpace / TOTAL_SPACE) * 100;
+                    
+                    // Анимация прогресс-бара и текста обратно на экран предупреждения (визуальный эффект)
+                    progressBar.style.width = newProgress.toFixed(2) + '%';
+                    progressBar.classList.remove('bg-red-600');
+                    progressBar.classList.add('bg-green-600');
+                    
+                    // Меняем текст
+                    cleaningText.textContent = 'Cleaning Complete!';
+                    
+                    // Показываем галочку с масштабной анимацией
+                    phoneIcon.classList.add('hidden');
+                    checkIcon.classList.remove('hidden');
+                    checkIcon.classList.add('animate-pop');
+
+                    // Обновляем текст
+                    subText.textContent = `${FREED_SPACE} GB was successfully cleared.`;
+                    
+                    // Обновляем текст свободного места (хотя пользователь этого не увидит, пока не вернется)
+                    freeSpaceText.textContent = `Remaining Free: ${newFreeSpace} GB`;
+                    freeSpaceText.classList.remove('text-red-500');
+                    freeSpaceText.classList.add('text-green-500');
+
+                }, 3100); // Таймер установлен на 3.1 секунды
+                
+            }, 500); // Ждем 500 мс перед началом тряски
+        }
+    </script>
+</body>
+</html>
